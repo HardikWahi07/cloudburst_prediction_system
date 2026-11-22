@@ -971,6 +971,10 @@ function App() {
 
         {weather && (
           <section id="forecast" className="pt-8" aria-label="Forecast patterns">
+            <MeteorologicalChart
+              hourly={weather.hourly}
+              currentTime={weather.current.time}
+              timezoneLabel={tzLabel}
             <WeatherAnalyticsPanel
               weather={weather}
               activeLocation={activeLocation}

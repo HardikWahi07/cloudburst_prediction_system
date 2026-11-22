@@ -27,6 +27,144 @@ flowchart LR
 
 The React app uses Vite and Tailwind CSS, with Leaflet for map views. Express fetches forecast and archive data from Open-Meteo, normalizes the response, and calculates rainfall summaries and risk indicators. The live risk calculations run in JavaScript. The Python pipeline handles model training, evaluation and artifact-based inference separately.
 
+## Database Architecture
+
+The system uses PostgreSQL as its primary persistent store and a resilient in-memory
+fallback when no database connection is configured or PostgreSQL is unavailable.
+
+```mermaid
+flowchart LR
+    subgraph Sources["Data Sources"]
+        Seed["seed.sql<br/>Seed records"]
+        Registry["seedData.js<br/>In-memory registry"]
+        Stations["worldStations.json<br/>Global station cache"]
+        Weather["Open-Meteo / IMD APIs"]
+    end
+
+    subgraph Runtime["Backend Runtime"]
+        API["Express API"]
+        Pool["PostgreSQL Connection Pool"]
+        Fallback["In-Memory Fallback<br/>Geospatial scans + Alert ring buffer"]
+    end
+
+    subgraph Persistence["PostgreSQL Database"]
+        States["himalayan_states"]
+        Districts["himalayan_districts"]
+        Locations["himalayan_monitoring_locations"]
+        Alerts["early_warning_alerts"]
+        Indexes["Coordinate, elevation, state,<br/>district, and alert indexes"]
+    end
+
+    Seed --> Pool
+    Registry --> Fallback
+    Stations --> API
+    Weather --> API
+    API --> Pool
+    Pool --> States
+    Pool --> Districts
+    Pool --> Locations
+    Pool --> Alerts
+    States --> Districts
+    States --> Locations
+    Districts --> Locations
+    Locations -. logical location_id .-> Alerts
+    States -.-> Indexes
+    Districts -.-> Indexes
+    Locations -.-> Indexes
+    Alerts -.-> Indexes
+    Pool -. connection failure / no DATABASE_URL .-> Fallback
+```
+
+### PostgreSQL Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    himalayan_states ||--o{ himalayan_districts : contains
+    himalayan_states ||--o{ himalayan_monitoring_locations : contains
+    himalayan_districts o|--o{ himalayan_monitoring_locations : groups
+    himalayan_monitoring_locations o|--o{ early_warning_alerts : may_have
+
+    himalayan_states {
+        varchar id PK
+        varchar name
+        varchar code UK
+        varchar type
+        varchar capital
+        varchar region
+        numeric min_lat
+        numeric max_lat
+        numeric min_lon
+        numeric max_lon
+        timestamptz created_at
+    }
+
+    himalayan_districts {
+        varchar id PK
+        varchar state_id FK
+        varchar name
+        varchar headquarters
+        integer elevation_min_m
+        integer elevation_max_m
+        varchar primary_river_basin
+        integer vulnerability_score
+        timestamptz created_at
+    }
+
+    himalayan_monitoring_locations {
+        varchar id PK
+        varchar district_id FK
+        varchar state_id FK
+        varchar name
+        numeric latitude
+        numeric longitude
+        integer elevation_m
+        varchar basin
+        varchar sub_basin
+        varchar hazard_profile
+        varchar cloudburst_risk_tier
+        varchar critical_power_asset
+        varchar monitoring_agency
+        varchar station_type
+        boolean is_telemetry_active
+        timestamptz created_at
+    }
+
+    early_warning_alerts {
+        varchar id PK
+        varchar location_id
+        varchar location_name
+        varchar district
+        varchar state
+        numeric latitude
+        numeric longitude
+        integer elevation_m
+        varchar basin
+        varchar severity
+        varchar alert_code
+        varchar title
+        text description
+        jsonb triggers
+        jsonb metrics_snapshot
+        jsonb recommended_actions
+        varchar status
+        timestamptz triggered_at
+        timestamptz valid_until
+        timestamptz cooldown_until
+        integer suppression_count
+        timestamptz acknowledged_at
+        timestamptz resolved_at
+        timestamptz created_at
+    }
+```
+
+The location and district tables form a state-to-district-to-station hierarchy.
+Monitoring locations are indexed on latitude/longitude and elevation for bounding-box
+queries. The alert table stores threshold triggers, metric snapshots, lifecycle state,
+and recommended actions as JSONB/relational columns, with indexes for status, severity,
+location, trigger time, state, and basin.
+
+## Geographical Scope
+
 ## Run locally
 
 Use **Node.js 22.12 or later**, npm and Bun. Internet access is needed for live weather data and map tiles. PostgreSQL is optional for browsing seeded stations and required for the database demonstrations and alert history persistence.

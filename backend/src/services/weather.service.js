@@ -442,6 +442,8 @@ const formatSingleWeather = (data, fallbackLat, fallbackLon, provenance = null, 
  * @returns {Promise<object>} Complete normalized meteorological record
  */
 export const getWeatherData = async (latitude, longitude, options = {}) => {
+  const pastDays = Math.min(7, Math.max(0, Number(options.pastDays ?? 1)));
+  const forecastDays = Math.min(7, Math.max(1, Number(options.forecastDays ?? 2)));
   const pastDays = Math.min(7, Math.max(0, Number(options.pastDays ?? 2)));
   const forecastDays = Math.min(7, Math.max(1, Number(options.forecastDays ?? 5)));
 
