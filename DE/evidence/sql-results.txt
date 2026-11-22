@@ -1,0 +1,104 @@
+Pager usage is off.
+Output format is aligned.
+Null display is "—".
+CREATE VIEW
+01 | Retrieve the forecast station and its administrative context
+        id         |   name    | district_name | state_name  | latitude | longitude | elevation_m
+-------------------+-----------+---------------+-------------+----------+-----------+-------------
+ ihr-loc-kedarnath | Kedarnath | Rudraprayag   | Uttarakhand |  30.7346 |   79.0669 |        3583
+(1 row)
+
+02 | Find stations in the current map viewport
+   name    | district_name | elevation_m
+-----------+---------------+-------------
+ Kedarnath | Rudraprayag   |        3583
+ Badrinath | Chamoli       |        3133
+ Joshimath | Chamoli       |        1890
+ Guptkashi | Rudraprayag   |        1319
+(4 rows)
+
+03 | Prioritize extreme-risk Uttarakhand stations above 3000 m
+   name    | cloudburst_risk_tier | elevation_m
+-----------+----------------------+-------------
+ Kedarnath | Extreme              |        3583
+ Badrinath | Extreme              |        3133
+(2 rows)
+
+04 | Summarize station coverage and elevation across the region
+ stations | active_telemetry | lowest_m | highest_m | mean_elevation_m
+----------+------------------+----------+-----------+------------------
+       48 |               48 |      155 |      3650 |             1721
+(1 row)
+
+05 | Identify districts with at least three stations
+ state_code |     district     | stations
+------------+------------------+----------
+ UK         | Chamoli          |        4
+ ML         | East Khasi Hills |        3
+ UK         | Dehradun         |        3
+ UK         | Pithoragarh      |        3
+ UK         | Rudraprayag      |        3
+(5 rows)
+
+06 | Find Uttarakhand stations above their state average elevation
+   name    | elevation_m
+-----------+-------------
+ Kedarnath |        3583
+ Badrinath |        3133
+ Gangotri  |        3100
+ Munsyari  |        2200
+ Nainital  |        2084
+(5 rows)
+
+07 | Find Uttarakhand districts without a registered station
+ uncovered_district
+--------------------
+ Bageshwar
+ Pauri Garhwal
+(2 rows)
+
+08 | Rank district vulnerability within each state
+ state_code |  district   | vulnerability_score | rank
+------------+-------------+---------------------+------
+ HP         | Kullu       |                  95 |    1
+ HP         | Kinnaur     |                  94 |    2
+ UK         | Rudraprayag |                  98 |    1
+ UK         | Chamoli     |                  96 |    2
+(4 rows)
+
+09 | Register a temporary upper Mandakini monitoring station
+BEGIN
+         id          |     district_id      | cloudburst_risk_tier | is_telemetry_active
+---------------------+----------------------+----------------------+---------------------
+ ihr-loc-de-sql-demo | ihr-dist-rudraprayag | High                 | t
+(1 row)
+
+INSERT 0 1
+10 | Update the risk classification and record a telemetry outage
+         id          | cloudburst_risk_tier | is_telemetry_active
+---------------------+----------------------+---------------------
+ ihr-loc-de-sql-demo | Extreme              | f
+(1 row)
+
+UPDATE 1
+11 | Remove the retired temporary station from the catalogue
+         id
+---------------------
+ ihr-loc-de-sql-demo
+(1 row)
+
+DELETE 1
+ROLLBACK
+12 | Reject a district vulnerability score above 100
+BEGIN
+SAVEPOINT
+psql:DE/queries.sql:107: ERROR:  new row for relation "himalayan_districts" violates check constraint "himalayan_districts_vulnerability_score_check"
+DETAIL:  Failing row contains (ihr-dist-chamoli, ihr-state-uttarakhand, Chamoli, Gopeshwar, 1100, 7816, Alaknanda Basin, 101, 2026-11-22 11:27:00.611839+05:30).
+SQLSTATE (expected 23514): 23514
+ROLLBACK
+  name   | vulnerability_score
+---------+---------------------
+ Chamoli |                  96
+(1 row)
+
+ROLLBACK

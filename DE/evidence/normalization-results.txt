@@ -1,0 +1,15 @@
+Pager usage is off.
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 13
+INSERT 0 42
+INSERT 0 48
+  station  |  district   | effective_state | state_derived_from_district
+-----------+-------------+-----------------+-----------------------------
+ Guptkashi | Rudraprayag | Uttarakhand     | t
+ Kedarnath | Rudraprayag | Uttarakhand     | t
+(2 rows)
+
+ROLLBACK

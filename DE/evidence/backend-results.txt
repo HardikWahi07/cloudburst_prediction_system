@@ -1,0 +1,11 @@
+GET /api/himalayan/status -> 200
+  PostgreSQL | Live PostgreSQL Database
+GET /api/himalayan/ihr-loc-kedarnath -> 200
+  Kedarnath | Rudraprayag | Uttarakhand | 3583 m
+POST /api/alerts/evaluate -> 200
+  psql -> ACTIVE|CRITICAL|105
+GET /api/alerts/alt-critical-mwrfcqxk-4a22d7 -> 200
+POST /api/alerts/alt-critical-mwrfcqxk-4a22d7/acknowledge -> 200
+  psql -> ACKNOWLEDGED|CRITICAL|105|DE Demo Operator
+POST /api/alerts/alt-critical-mwrfcqxk-4a22d7/resolve -> 200
+  psql -> RESOLVED|CRITICAL|105|DE Demo Operator
